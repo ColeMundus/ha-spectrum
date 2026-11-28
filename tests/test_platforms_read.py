@@ -254,43 +254,61 @@ async def test_full_read_platforms_account_router_modem_pod_stb(
     assert appt_state.attributes["device_class"] == SensorDeviceClass.TIMESTAMP
 
 
-async def test_password_sensors_disabled_by_default_and_value_when_enabled(
+async def test_firmware_sensor_disabled_by_default_and_no_wifi_password_sensors(
     hass: HomeAssistant,
 ) -> None:
     entry, client, _ = await setup_integration(hass)
     ent_reg = er.async_get(hass)
     eid = entry.entry_id
 
-    for key in (
-        "wifi_password",
-        "additional_network_password",
-        "firmware_version",
-    ):
-        uid = f"{eid}:router:router-1:{key}"
-        reg = _entity_by_unique_id(hass, Platform.SENSOR, uid)
-        assert reg is not None
-        assert reg.entity_category is EntityCategory.DIAGNOSTIC
-        assert reg.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        assert hass.states.get(reg.entity_id) is None
+    assert (
+        _entity_by_unique_id(
+            hass, Platform.SENSOR, f"{eid}:router:router-1:wifi_password"
+        )
+        is None
+    )
+    assert (
+        _entity_by_unique_id(
+            hass, Platform.SENSOR, f"{eid}:router:router-1:additional_network_password"
+        )
+        is None
+    )
+    all_sensors = [
+        e
+        for e in er.async_entries_for_config_entry(ent_reg, eid)
+        if e.domain == Platform.SENSOR
+    ]
+    assert all(
+        "password" not in e.unique_id and "password" not in (e.translation_key or "")
+        for e in all_sensors
+    )
+    assert (
+        _entity_by_unique_id(hass, Platform.IMAGE, f"{eid}:router:router-1:wifi_qr")
+        is not None
+    )
+    assert (
+        _entity_by_unique_id(
+            hass, Platform.IMAGE, f"{eid}:router:router-1:additional_network_qr"
+        )
+        is not None
+    )
 
-        ent_reg.async_update_entity(reg.entity_id, disabled_by=None)
+    fw_uid = f"{eid}:router:router-1:firmware_version"
+    fw_reg = _entity_by_unique_id(hass, Platform.SENSOR, fw_uid)
+    assert fw_reg is not None
+    assert fw_reg.entity_category is EntityCategory.DIAGNOSTIC
+    assert fw_reg.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(fw_reg.entity_id) is None
+
+    ent_reg.async_update_entity(fw_reg.entity_id, disabled_by=None)
 
     with patch_spectrum_client(client):
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
 
-    for key, expected_secret in (
-        ("wifi_password", "SynMainPassword!42"),
-        ("additional_network_password", "SynGuestPassword!99"),
-        ("firmware_version", "2.4.1-syn"),
-    ):
-        reg = _entity_by_unique_id(
-            hass, Platform.SENSOR, f"{eid}:router:router-1:{key}"
-        )
-        assert reg is not None
-        state = hass.states.get(reg.entity_id)
-        assert state is not None
-        assert state.state == expected_secret
+    fw_state = hass.states.get(fw_reg.entity_id)
+    assert fw_state is not None
+    assert fw_state.state == "2.4.1-syn"
 
 
 async def test_combo_router_modem_shares_single_ha_device(

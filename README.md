@@ -53,11 +53,11 @@ Home Assistant creates devices for your **Account** hub and physical hardware un
 | Platform | Scope | Entities |
 | --- | --- | --- |
 | **Binary Sensor** | **Account**, **Router**, **Modem**, **Pod**, **Set-Top Box** | Active **Outage**, **Outage** credit eligible/enrolled, **Outage** callback eligible, autopay, past due, seasonal suspend, **Service Appointment** alert, hardware & **Modem** connectivity, **Security Shield** threats active, **Additional Network** active, cellular backup ready/active, T4 timeout threshold, Ethernet port speed, speed achievable, hot-listed, quarantined |
-| **Sensor** | **Account**, **Network**, **Router**, **Modem**, **Pod**, **Set-Top Box** | **Outage** count/status/message/services affected/estimated resolution/cause; **Service Appointment** next/status/count; **Billing Summary** (current balance, amount due, past-due balance, pending payment, last payment, upcoming autopay charge, next autopay date, payment due date, next billing cycle, account status, billing status, provisioned services); internet plan & subscribed download/upload speeds; speed test download/upload/latency/jitter/packet loss/last run/status; **Wi-Fi Coverage** score; connected/known/paused **Clients**; **IP Reservation** & **Port Forward** counts; **Security Shield** threats; WAN IPv4/IPv6 & LAN IPv4; DNS mode & primary/secondary DNS; **Wi-Fi Network** & **Additional Network** names and passwords (password sensors disabled by default); connection state, firmware version, DOCSIS capability, cellular backup signal/usage/status, Thread channel, **Pod** connected **Clients** & backhaul details |
+| **Sensor** | **Account**, **Network**, **Router**, **Modem**, **Pod**, **Set-Top Box** | **Outage** count/status/message/services affected/estimated resolution/cause; **Service Appointment** next/status/count; **Billing Summary** (current balance, amount due, past-due balance, pending payment, last payment, upcoming autopay charge, next autopay date, payment due date, next billing cycle, account status, billing status, provisioned services); internet plan & subscribed download/upload speeds; speed test download/upload/latency/jitter/packet loss/last run/status; **Wi-Fi Coverage** score; connected/known/paused **Clients**; **IP Reservation** & **Port Forward** counts; **Security Shield** threats; WAN IPv4/IPv6 & LAN IPv4; DNS mode & primary/secondary DNS; **Wi-Fi Network** & **Additional Network** names; connection state, firmware version, DOCSIS capability, cellular backup signal/usage/status, Thread channel, **Pod** connected **Clients** & backhaul details |
 | **Switch** | **Network**, **Router**, **Client Group**, **Client** | **Security Shield**, UPnP, Spectrum Wi-Fi hotspot, Thread radio, **Client Group** pause switches (enabled by default), individual **Client** pause switches (disabled by default) |
 | **Button** | **Account**, **Router**, **Modem** | Reboot **Router**, reboot **Modem**, run **Router** speed test, run **Modem** speed test, smart steer **Clients**, **Account** refresh |
 | **Select** | **Pod** | **Pod** LED mode (`normal`, `locate`) |
-| **Image** | **Router** | Local QR code for the primary **Wi-Fi Network** and **Additional Network** (rendered locally via `segno`) |
+| **Image** | **Router** | Local QR code for the primary **Wi-Fi Network** and **Additional Network** (rendered locally via `segno`, disabled by default) |
 | **Device Tracker** | **Router** (**Clients**) | **Client** presence tracking, enabled by default for connected or IP-reserved **Clients** (configurable in Options) |
 
 Factory reset is deliberately excluded for safety and cannot be triggered from Home Assistant.
@@ -87,7 +87,7 @@ Open the integration's **Configure** menu to adjust:
 ## Privacy and diagnostics
 
 - Download diagnostics from **Settings → Devices & services → Spectrum → Download diagnostics**.
-- **Wi-Fi Network** and **Additional Network** password sensors are disabled by default in the Entity Registry so credentials are only exposed if explicitly enabled.
+- **Wi-Fi Network** and **Additional Network** QR code image entities are disabled by default in the Entity Registry so wireless credentials are only shared if explicitly enabled.
 - Config entry unique IDs hash account identifiers with SHA-256 so raw account numbers are never stored as Home Assistant unique IDs.
 - All communication goes directly between your Home Assistant instance and Spectrum's official endpoints (`id.spectrum.net` and `apis.spectrum.net`) via [`aiospectrum`](https://github.com/ColeMundus/aiospectrum).
 

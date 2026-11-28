@@ -921,16 +921,6 @@ ROUTER_WIFI_NAME_DESC = SpectrumRouterEquipmentSensorDescription(
     attrs_fn=_wifi_network_attrs,
 )
 
-ROUTER_WIFI_PASSWORD_DESC = SpectrumRouterEquipmentSensorDescription(
-    key="wifi_password",
-    translation_key="wifi_password",
-    entity_category=EntityCategory.DIAGNOSTIC,
-    entity_registry_enabled_default=False,
-    value_fn=lambda _bundle, router: (
-        wifi.password if (wifi := _primary_wifi(router)) is not None else None
-    ),
-)
-
 ROUTER_ADDITIONAL_NAME_DESC = SpectrumRouterEquipmentSensorDescription(
     key="additional_network_name",
     translation_key="additional_network_name",
@@ -939,18 +929,6 @@ ROUTER_ADDITIONAL_NAME_DESC = SpectrumRouterEquipmentSensorDescription(
         net.name if (net := _primary_additional_network(router)) is not None else None
     ),
     attrs_fn=_additional_network_attrs,
-)
-
-ROUTER_ADDITIONAL_PASSWORD_DESC = SpectrumRouterEquipmentSensorDescription(
-    key="additional_network_password",
-    translation_key="additional_network_password",
-    entity_category=EntityCategory.DIAGNOSTIC,
-    entity_registry_enabled_default=False,
-    value_fn=lambda _bundle, router: (
-        net.password
-        if (net := _primary_additional_network(router)) is not None
-        else None
-    ),
 )
 
 ROUTER_SPEED_TEST_SENSORS: tuple[SpectrumRouterEquipmentSensorDescription, ...] = (
@@ -1561,16 +1539,6 @@ async def async_setup_entry(
                         ROUTER_WIFI_NAME_DESC,
                     )
                 )
-            if primary_wifi is not None and primary_wifi.password:
-                _append(
-                    SpectrumRouterEquipmentSensor(
-                        equipment_coordinator,
-                        entry_id,
-                        router,
-                        combo_modem,
-                        ROUTER_WIFI_PASSWORD_DESC,
-                    )
-                )
 
             add_net = _primary_additional_network(router)
             if add_net is not None:
@@ -1583,16 +1551,6 @@ async def async_setup_entry(
                         ROUTER_ADDITIONAL_NAME_DESC,
                     )
                 )
-                if add_net.password:
-                    _append(
-                        SpectrumRouterEquipmentSensor(
-                            equipment_coordinator,
-                            entry_id,
-                            router,
-                            combo_modem,
-                            ROUTER_ADDITIONAL_PASSWORD_DESC,
-                        )
-                    )
 
             if _latest_speed_test_for_router(bundle, router) is not None:
                 for speed_desc in ROUTER_SPEED_TEST_SENSORS:

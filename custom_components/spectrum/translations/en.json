@@ -270,14 +270,8 @@
       "wifi_network_name": {
         "name": "Wi-Fi network"
       },
-      "wifi_password": {
-        "name": "Wi-Fi password"
-      },
       "additional_network_name": {
         "name": "Additional network"
-      },
-      "additional_network_password": {
-        "name": "Additional Wi-Fi password"
       },
       "connection_state": {
         "name": "Connection state"
