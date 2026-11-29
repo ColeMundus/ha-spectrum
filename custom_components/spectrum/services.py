@@ -31,6 +31,7 @@ from homeassistant.core import (
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN
 from .coordinator import SpectrumConfigEntry, SpectrumRuntimeData
@@ -795,21 +796,24 @@ def async_register_services(hass: HomeAssistant) -> None:
         payload = await _run_service_action(hass, entry, _action)
         return payload if call.return_response else None
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_ADD_PORT_FORWARD,
         _handle_add_port_forward,
         schema=ADD_PORT_FORWARD_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_UPDATE_PORT_FORWARD,
         _handle_update_port_forward,
         schema=UPDATE_PORT_FORWARD_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_DELETE_PORT_FORWARD,
         _handle_delete_port_forward,
@@ -823,84 +827,96 @@ def async_register_services(hass: HomeAssistant) -> None:
         schema=GET_PORT_FORWARDS_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_IP_RESERVATION,
         _handle_set_ip_reservation,
         schema=SET_IP_RESERVATION_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_DELETE_IP_RESERVATION,
         _handle_delete_ip_reservation,
         schema=DELETE_IP_RESERVATION_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_ACCESS_SCHEDULE,
         _handle_set_access_schedule,
         schema=SET_ACCESS_SCHEDULE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_DNS,
         _handle_set_dns,
         schema=SET_DNS_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_UPDATE_WIFI,
         _handle_update_wifi,
         schema=UPDATE_WIFI_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_ADDITIONAL_NETWORK,
         _handle_set_additional_network,
         schema=SET_ADDITIONAL_NETWORK_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_DELETE_ADDITIONAL_NETWORK,
         _handle_delete_additional_network,
         schema=DELETE_ADDITIONAL_NETWORK_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_RENAME_CLIENT,
         _handle_rename_client,
         schema=RENAME_CLIENT_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_REMOVE_CLIENT,
         _handle_remove_client,
         schema=REMOVE_CLIENT_SCHEMA,
         supports_response=SupportsResponse.NONE,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_CREATE_CLIENT_GROUP,
         _handle_create_client_group,
         schema=CREATE_CLIENT_GROUP_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_UPDATE_CLIENT_GROUP,
         _handle_update_client_group,
         schema=UPDATE_CLIENT_GROUP_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_DELETE_CLIENT_GROUP,
         _handle_delete_client_group,

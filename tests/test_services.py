@@ -13,8 +13,13 @@ from aiospectrum import (
     SpectrumError,
     SpectrumValidationError,
 )
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 from homeassistant.helpers import device_registry as dr
 
 from custom_components.spectrum.const import DOMAIN
@@ -678,3 +683,210 @@ async def test_service_target_resolution_and_error_handling(
             blocking=True,
         )
     assert unloaded_err.value.translation_key == "entry_not_loaded"
+
+
+async def test_mutating_services_require_admin_and_readonly_allow_non_admin(
+    hass: HomeAssistant,
+) -> None:
+    entry, client, _ = await setup_integration(hass)
+    router_dev = _device_id_for(hass, entry.entry_id, "router-1")
+
+    admin = await hass.auth.async_create_user(
+        "Synthetic Admin", group_ids=[GROUP_ID_ADMIN]
+    )
+    non_admin = await hass.auth.async_create_user(
+        "Synthetic Non Admin", group_ids=[GROUP_ID_USER]
+    )
+    assert admin.is_admin is True
+    assert non_admin.is_admin is False
+    non_admin_ctx = Context(user_id=non_admin.id)
+    admin_ctx = Context(user_id=admin.id)
+
+    admin_service_cases: list[tuple[str, dict[str, object], AsyncMock]] = [
+        (
+            SERVICE_ADD_PORT_FORWARD,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+                ATTR_EXTERNAL_PORT: 8080,
+            },
+            client.async_add_port_forward,
+        ),
+        (
+            SERVICE_UPDATE_PORT_FORWARD,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+                ATTR_EXTERNAL_PORT: 8080,
+                ATTR_NAME: "Updated",
+            },
+            client.async_update_port_forward,
+        ),
+        (
+            SERVICE_DELETE_PORT_FORWARD,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+                ATTR_EXTERNAL_PORT: 8080,
+            },
+            client.async_delete_port_forward,
+        ),
+        (
+            SERVICE_SET_IP_RESERVATION,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+                ATTR_IP_ADDRESS: "192.0.2.150",
+            },
+            client.async_set_ip_reservation,
+        ),
+        (
+            SERVICE_DELETE_IP_RESERVATION,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+            },
+            client.async_delete_ip_reservation,
+        ),
+        (
+            SERVICE_SET_ACCESS_SCHEDULE,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_TARGET_TYPE: "client",
+                ATTR_TARGET: "Synthetic Server",
+                ATTR_NAME: "Night",
+                ATTR_START_TIME: "21:00",
+                ATTR_END_TIME: "07:00",
+                ATTR_DAYS_OF_WEEK: ["MON"],
+            },
+            client.async_set_client_schedule,
+        ),
+        (
+            SERVICE_SET_DNS,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CUSTOM_ENABLED: True,
+                ATTR_PRIMARY: "192.0.2.53",
+            },
+            client.async_set_dns,
+        ),
+        (
+            SERVICE_UPDATE_WIFI,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_SSID: "BlockedSSID",
+                ATTR_PASSWORD: "BlockedPassword!1",
+            },
+            client.async_update_wifi,
+        ),
+        (
+            SERVICE_SET_ADDITIONAL_NETWORK,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_SSID: "BlockedGuest",
+                ATTR_PASSWORD: "BlockedPassword!2",
+            },
+            client.async_update_additional_network,
+        ),
+        (
+            SERVICE_DELETE_ADDITIONAL_NETWORK,
+            {ATTR_DEVICE_ID: router_dev},
+            client.async_delete_additional_network,
+        ),
+        (
+            SERVICE_RENAME_CLIENT,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+                ATTR_NEW_NAME: "Blocked Name",
+            },
+            client.async_rename_client,
+        ),
+        (
+            SERVICE_REMOVE_CLIENT,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_CLIENT: "Synthetic Server",
+            },
+            client.async_remove_client,
+        ),
+        (
+            SERVICE_CREATE_CLIENT_GROUP,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_NAME: "Blocked Group",
+                ATTR_CLIENTS: ["Synthetic Server"],
+            },
+            client.async_create_client_group,
+        ),
+        (
+            SERVICE_UPDATE_CLIENT_GROUP,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_GROUP: "Lab Group",
+                ATTR_NAME: "Blocked Update",
+                ATTR_CLIENTS: ["Synthetic Server"],
+            },
+            client.async_update_client_group,
+        ),
+        (
+            SERVICE_DELETE_CLIENT_GROUP,
+            {
+                ATTR_DEVICE_ID: router_dev,
+                ATTR_GROUP: "Lab Group",
+            },
+            client.async_delete_client_group,
+        ),
+    ]
+
+    assert len(admin_service_cases) == 15
+    for service_name, payload, mock_method in admin_service_cases:
+        with pytest.raises(Unauthorized):
+            await hass.services.async_call(
+                DOMAIN,
+                service_name,
+                payload,
+                blocking=True,
+                context=non_admin_ctx,
+            )
+        mock_method.assert_not_awaited()
+    client.async_create_additional_network.assert_not_awaited()
+
+    dns_resp = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_SET_DNS,
+        {
+            ATTR_DEVICE_ID: router_dev,
+            ATTR_CUSTOM_ENABLED: True,
+            ATTR_PRIMARY: "192.0.2.53",
+        },
+        blocking=True,
+        return_response=True,
+        context=admin_ctx,
+    )
+    assert dns_resp is not None
+    client.async_set_dns.assert_awaited_once()
+
+    pf_resp = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_GET_PORT_FORWARDS,
+        {ATTR_DEVICE_ID: router_dev},
+        blocking=True,
+        return_response=True,
+        context=non_admin_ctx,
+    )
+    assert pf_resp is not None
+    assert len(pf_resp["port_forwards"]) == 1
+
+    st_resp = await hass.services.async_call(
+        DOMAIN,
+        SERVICE_RUN_SPEED_TEST,
+        {ATTR_DEVICE_ID: router_dev, ATTR_WAIT: False},
+        blocking=True,
+        return_response=True,
+        context=non_admin_ctx,
+    )
+    assert st_resp is not None
+    client.async_run_speed_test.assert_awaited_once_with(
+        "router-1", operation="ROUTER", wait=False
+    )

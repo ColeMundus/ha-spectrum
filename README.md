@@ -75,6 +75,8 @@ The integration registers 17 actions under the `spectrum` domain:
 | **Clients & Client Groups** | `spectrum.rename_client`, `spectrum.remove_client`, `spectrum.create_client_group`, `spectrum.update_client_group`, `spectrum.delete_client_group` |
 | **Speed Tests** | `spectrum.run_speed_test` (`ROUTER`, `MODEM_DOWNLOAD`, or `MODEM_UPLOAD`, with optional `wait`) |
 
+Actions that modify **Router**, **Network**, **Wi-Fi Network**, **Client**, or **Client Group** settings require Home Assistant administrator privileges.
+
 ## Options and tiered polling
 
 Open the integration's **Configure** menu to adjust:
