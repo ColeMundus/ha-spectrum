@@ -90,7 +90,10 @@ def _parse_timestamp(value: str | None) -> datetime | None:
         return None
     if numeric > 1_000_000_000_000:
         numeric /= 1000.0
-    return datetime.fromtimestamp(numeric, tz=dt_util.UTC)
+    try:
+        return datetime.fromtimestamp(numeric, tz=dt_util.UTC)
+    except OverflowError, OSError, ValueError:
+        return None
 
 
 def _parse_date(value: str | None) -> date | None:
@@ -129,8 +132,13 @@ def _primary_outage(bundle: EquipmentBundle) -> ServiceProblem | None:
 def _next_appointment(bundle: EquipmentBundle) -> ServiceAppointment | None:
     if not bundle.appointments:
         return None
-    upcoming = [appt for appt in bundle.appointments if appt.past_end_time is not True]
-    candidates = upcoming if upcoming else bundle.appointments
+    now = dt_util.utcnow()
+
+    def _eligible(appt: ServiceAppointment) -> bool:
+        if appt.past_end_time is not None:
+            return not appt.past_end_time
+        end = _parse_timestamp(appt.end_time)
+        return end is None or end > now
 
     def _sort_key(appt: ServiceAppointment) -> tuple[int, datetime]:
         parsed = _parse_timestamp(appt.start_time)
@@ -138,7 +146,7 @@ def _next_appointment(bundle: EquipmentBundle) -> ServiceAppointment | None:
             return (0, parsed)
         return (1, datetime.max.replace(tzinfo=dt_util.UTC))
 
-    return min(candidates, key=_sort_key)
+    return min(filter(_eligible, bundle.appointments), key=_sort_key, default=None)
 
 
 def _provisioned_services_list(plan: AccountPlan) -> list[str]:
@@ -615,7 +623,7 @@ ACCOUNT_EQUIPMENT_SENSORS: tuple[SpectrumAccountEquipmentSensorDescription, ...]
             if (appt := _next_appointment(bundle)) is not None
             else (
                 bundle.appointment_alert.appointment_status
-                if bundle.appointment_alert is not None
+                if bundle.appointments == [] and bundle.appointment_alert is not None
                 else None
             )
         ),
@@ -624,7 +632,9 @@ ACCOUNT_EQUIPMENT_SENSORS: tuple[SpectrumAccountEquipmentSensorDescription, ...]
         key="service_appointment_count",
         translation_key="service_appointment_count",
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda bundle: len(bundle.appointments),
+        value_fn=lambda bundle: (
+            len(bundle.appointments) if bundle.appointments is not None else None
+        ),
     ),
 )
 

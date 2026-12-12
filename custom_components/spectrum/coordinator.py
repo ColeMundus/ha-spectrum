@@ -40,7 +40,7 @@ _LOGGER = logging.getLogger(__name__)
 class EquipmentBundle:
     equipment: EquipmentState
     outages: list[ServiceProblem] = field(default_factory=list)
-    appointments: list[ServiceAppointment] = field(default_factory=list)
+    appointments: list[ServiceAppointment] | None = None
     appointment_alert: ServiceAppointmentAlert | None = None
     speed_test_history: list[SpeedTestResult] = field(default_factory=list)
 
@@ -48,7 +48,11 @@ class EquipmentBundle:
         return {
             "equipment": self.equipment.to_dict(),
             "outages": [item.to_dict() for item in self.outages],
-            "appointments": [item.to_dict() for item in self.appointments],
+            "appointments": (
+                [item.to_dict() for item in self.appointments]
+                if self.appointments is not None
+                else None
+            ),
             "appointment_alert": (
                 self.appointment_alert.to_dict()
                 if self.appointment_alert is not None
@@ -60,31 +64,26 @@ class EquipmentBundle:
 
 async def _async_fetch_appointments(
     client: SpectrumClient,
-) -> tuple[list[ServiceAppointment], ServiceAppointmentAlert | None]:
+) -> tuple[list[ServiceAppointment] | None, ServiceAppointmentAlert | None]:
+    """Keep an unknown calendar distinct from a successful empty result."""
     try:
-        appt_data = await client.execute_operation(
-            FETCH_AUTH_APPOINTMENTS,
-            {},
-            allow_partial=True,
-        )
-    except SpectrumGraphQLError:
-        return [], None
+        appt_data = await client.execute_operation(FETCH_AUTH_APPOINTMENTS, {})
+    except SpectrumConnectionError, SpectrumGraphQLError:
+        return None, None
 
     if not isinstance(appt_data, dict):
-        return [], None
+        return None, None
+    block = appt_data.get("serviceAppointments")
+    if not isinstance(block, dict):
+        return None, None
 
-    sa_block = appt_data.get("serviceAppointments")
-    if not isinstance(sa_block, dict):
-        return [], None
-
-    appointment_alert = ServiceAppointmentAlert.from_api(sa_block.get("alert"))
-    raw_appointments = sa_block.get("appointments")
-    appointments = [
-        ServiceAppointment.from_api(item)
-        for item in (raw_appointments if isinstance(raw_appointments, list) else [])
-        if isinstance(item, dict)
-    ]
-    return appointments, appointment_alert
+    items = block.get("appointments")
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        return None, None
+    return (
+        [ServiceAppointment.from_api(item) for item in items],
+        ServiceAppointmentAlert.from_api(block.get("alert")),
+    )
 
 
 class SpectrumNetworkCoordinator(DataUpdateCoordinator[NetworkState]):

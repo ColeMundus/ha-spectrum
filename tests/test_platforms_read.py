@@ -10,6 +10,7 @@ from aiospectrum import (
     Client,
     ModemHealth,
     SecurityThreat,
+    ServiceAppointment,
     SetTopBox,
     SpeedTestResult,
     ThreadNetworkConfig,
@@ -34,9 +35,11 @@ from custom_components.spectrum.const import (
     DOMAIN,
     OPT_CLIENT_TRACKER_MODE,
 )
+from custom_components.spectrum.coordinator import EquipmentBundle
 from custom_components.spectrum.entity import equipment_device_identifier
 from custom_components.spectrum.image import build_wifi_qr_payload
 from custom_components.spectrum.sensor import (
+    _next_appointment,
     _parse_date,
     _parse_timestamp,
     _truncate_state,
@@ -44,6 +47,7 @@ from custom_components.spectrum.sensor import (
 
 from .conftest import (
     make_account_state,
+    make_appointment,
     make_appointments_payload,
     make_equipment_state,
     make_mock_client,
@@ -784,7 +788,7 @@ async def test_read_platforms_edge_cases_and_missing_data(hass: HomeAssistant) -
         _resolve_client_router,
     )
     from custom_components.spectrum.image import _primary_wifi_credentials
-    from custom_components.spectrum.sensor import _next_appointment, _primary_wifi
+    from custom_components.spectrum.sensor import _primary_wifi
 
     assert _client_key(Client(id="cid-only", mac_address="")) == "cid-only"
     assert _client_key(Client(id=None, mac_address="")) is None
@@ -835,8 +839,6 @@ async def test_read_platforms_edge_cases_and_missing_data(hass: HomeAssistant) -
     )
     assert rtr_conn is not None
     assert hass.states.get(rtr_conn.entity_id).state == "on"
-
-    from custom_components.spectrum.coordinator import EquipmentBundle
 
     bundle_no_start = EquipmentBundle(
         equipment=eq,
@@ -1130,3 +1132,75 @@ async def test_speed_test_sensors_create_only_populated_metrics_and_add_dynamica
         )
         assert reg is not None
         assert hass.states.get(reg.entity_id).state == expected
+
+
+@pytest.mark.parametrize(
+    ("payload", "count", "alert"),
+    [
+        ({}, "unknown", "unknown"),
+        (
+            make_appointments_payload(include_appointment=False, include_alert=False),
+            "0",
+            "off",
+        ),
+        (make_appointments_payload(), "1", "on"),
+    ],
+)
+async def test_appointment_states_keep_equipment_available(
+    hass: HomeAssistant, payload: dict, count: str, alert: str
+) -> None:
+    client = make_mock_client(appointments_payload=payload)
+    entry, _, _ = await setup_integration(hass, mock_client=client)
+    for platform, key, expected in (
+        (Platform.SENSOR, "service_appointment_count", count),
+        (Platform.BINARY_SENSOR, "service_appointment_alert", alert),
+        (Platform.BINARY_SENSOR, "active_outage", "on"),
+    ):
+        reg = _entity_by_unique_id(hass, platform, f"{entry.entry_id}:account:{key}")
+        assert reg is not None
+        state = hass.states.get(reg.entity_id)
+        assert state is not None
+        assert state.state == expected
+    bundle = entry.runtime_data.equipment.data
+    assert (bundle.to_dict()["appointments"] is None) == (count == "unknown")
+
+
+def test_next_appointment_excludes_history_and_keeps_current_visit() -> None:
+    history = make_appointment(past_end_time=True)
+    unflagged = ServiceAppointment(end_time="2020-01-01T00:00:00Z")
+    bundle = EquipmentBundle(
+        equipment=make_equipment_state(), appointments=[history, unflagged]
+    )
+    assert _next_appointment(bundle) is None
+    current = ServiceAppointment(
+        start_time="2020-01-01T00:00:00Z", end_time="2099-01-01T00:00:00Z"
+    )
+    future = make_appointment(start_time="2099-01-02T00:00:00Z")
+    bundle.appointments = [
+        history,
+        unflagged,
+        future,
+        ServiceAppointment(start_time="invalid"),
+        current,
+    ]
+    assert _next_appointment(bundle) is current
+
+
+async def test_history_is_counted_but_never_shown_as_next(hass: HomeAssistant) -> None:
+    payload = make_appointments_payload()
+    payload["serviceAppointments"]["appointments"][0]["pastEndTime"] = True
+    client = make_mock_client(appointments_payload=payload)
+    entry, _, _ = await setup_integration(hass, mock_client=client)
+    for key, expected in (
+        ("service_appointment_count", "1"),
+        ("next_service_appointment", "unknown"),
+        ("service_appointment_status", "unknown"),
+    ):
+        reg = _entity_by_unique_id(
+            hass, Platform.SENSOR, f"{entry.entry_id}:account:{key}"
+        )
+        assert reg is not None
+        state = hass.states.get(reg.entity_id)
+        assert state is not None
+        assert state.state == expected
+        assert "appointment_id" not in state.attributes
