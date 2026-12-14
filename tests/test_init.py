@@ -261,10 +261,23 @@ async def test_coordinators_error_translation(
 async def test_fetch_appointments_handles_graphql_and_malformed_payloads() -> None:
     client = make_mock_client()
     client.execute_operation = AsyncMock(side_effect=SpectrumGraphQLError("denied"))
-    assert await _async_fetch_appointments(client) == ([], None)
+    assert await _async_fetch_appointments(client) == (None, None)
 
     client.execute_operation = AsyncMock(return_value="not-a-dict")
-    assert await _async_fetch_appointments(client) == ([], None)
+    assert await _async_fetch_appointments(client) == (None, None)
 
     client.execute_operation = AsyncMock(return_value={"serviceAppointments": None})
-    assert await _async_fetch_appointments(client) == ([], None)
+    assert await _async_fetch_appointments(client) == (None, None)
+
+    for malformed in (None, "invalid", [None], [{"apptId": "valid"}, None]):
+        client.execute_operation = AsyncMock(
+            return_value={"serviceAppointments": {"appointments": malformed}}
+        )
+        assert await _async_fetch_appointments(client) == (None, None)
+
+    client.execute_operation = AsyncMock(side_effect=SpectrumConnectionError("offline"))
+    assert await _async_fetch_appointments(client) == (None, None)
+
+    client.execute_operation = AsyncMock(side_effect=SpectrumAuthError("expired"))
+    with pytest.raises(SpectrumAuthError):
+        await _async_fetch_appointments(client)

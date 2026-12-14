@@ -331,8 +331,10 @@ ACCOUNT_EQUIPMENT_BINARY_SENSORS: tuple[
         key="service_appointment_alert",
         translation_key="service_appointment_alert",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        value_fn=lambda bundle: bool(
-            bundle.appointment_alert and bundle.appointment_alert.has_active_alert
+        value_fn=lambda bundle: (
+            bool(bundle.appointment_alert and bundle.appointment_alert.has_active_alert)
+            if bundle.appointments is not None
+            else None
         ),
         attrs_fn=_appointment_alert_attrs,
     ),
