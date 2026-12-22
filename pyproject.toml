@@ -10,7 +10,7 @@ dev = [
   "aiospectrum==0.1.0",
   "mypy==2.4.1",
   "pytest-cov==7.1.0",
-  "ruff==0.17.3",
+  "ruff==0.17.8",
   "segno==1.6.6",
 ]
 minimum = [
