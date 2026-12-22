@@ -53,3 +53,10 @@ uv sync --no-sources --no-default-groups --group dev --group minimum
 2. Keep `pyproject.toml` and `custom_components/spectrum/manifest.json` versions identical.
 3. Verify `ci.yml` passes cleanly on the release commit across both `minimum` and `latest` lanes, including `ruff`, `mypy`, `pytest` (>= 95% coverage), `hassfest`, and `hacs/action` without ignored checks.
 4. Tag `vX.Y.Z` and publish a GitHub Release; `.github/workflows/release.yml` validates the tag and attaches a manual-install ZIP and SHA-256 checksum.
+
+## Package installation for compatibility tests
+
+Use an external uv 0.13.4 or newer for the initial locked sync. The minimum
+Core test environment installs uv 0.12.23 as a transitive dependency. Keep
+it offline because its bundled CA list is affected by GHSA-hq85-5cpj-mr62.
+After syncing, prefix local test commands with `UV_OFFLINE=true` to match CI.

@@ -36,6 +36,9 @@ jobs:
       - run: uv sync --locked --no-default-groups --group dev --group "${LANE}"
         env:
           LANE: ${{ matrix.lane }}
+      # Core 2026.10.0 installs a second uv with an outdated CA bundle.
+      - name: Keep uv offline after the locked install
+        run: echo "UV_OFFLINE=true" >> "$GITHUB_ENV"
       - run: uv pip check
       - run: git diff --check
       - run: uv run --no-sync ruff check .
