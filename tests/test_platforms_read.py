@@ -794,12 +794,14 @@ async def test_read_platforms_edge_cases_and_missing_data(hass: HomeAssistant) -
     assert _client_key(Client(id=None, mac_address="")) is None
     assert _format_client_mac(Client(mac_address="not-a-mac")) == "not-a-mac"
     assert _format_client_mac(Client(mac_address="")) is None
-    assert _client_device_info("entry-x", "account", None)["identifiers"] == {
-        (DOMAIN, "entry-x:account")
-    }
-    assert _client_device_info("entry-x", "orphan-rtr", None)["identifiers"] == {
-        (DOMAIN, "entry-x:equipment:orphan-rtr")
-    }
+    from custom_components.spectrum.entity import device_fields
+
+    assert device_fields(_client_device_info("entry-x", "account", None))[
+        "identifiers"
+    ] == {(DOMAIN, "entry-x:account")}
+    assert device_fields(_client_device_info("entry-x", "orphan-rtr", None))[
+        "identifiers"
+    ] == {(DOMAIN, "entry-x:equipment:orphan-rtr")}
 
     r1 = make_router(router_id="r1", network_id="n1")
     r2 = make_router(router_id="r2", network_id="n2")

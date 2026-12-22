@@ -108,6 +108,29 @@ def account_device_info(entry_id: str) -> DeviceInfo:
     )
 
 
+def _with_links(
+    info: DeviceInfo, connections: set[tuple[str, str]], via_device_id: str | None
+) -> DeviceInfo:
+    if isinstance(info, dict):
+        if connections:
+            info["connections"] = connections
+        if via_device_id is not None:
+            info["via_device_id"] = via_device_id
+    else:
+        if connections:
+            info.connections = connections
+        if via_device_id is not None:
+            info.via_device_id = via_device_id
+    return info
+
+
+def device_fields(info: DeviceInfo) -> dict[str, Any]:
+    """Core 2026.10 uses dictionaries and 2026.12 uses dataclasses."""
+    if isinstance(info, dict):
+        return dict(info)
+    return info.as_dict()
+
+
 def router_device_info(
     entry_id: str,
     router: Router,
@@ -152,11 +175,7 @@ def router_device_info(
         sw_version=sw_version,
         serial_number=serial_number,
     )
-    if connections:
-        info["connections"] = connections
-    if via_device_id is not None:
-        info["via_device_id"] = via_device_id
-    return info
+    return _with_links(info, connections, via_device_id)
 
 
 def modem_device_info(
@@ -174,11 +193,7 @@ def modem_device_info(
         sw_version=modem.firmware_version,
         serial_number=modem.serial_number,
     )
-    if connections:
-        info["connections"] = connections
-    if via_device_id is not None:
-        info["via_device_id"] = via_device_id
-    return info
+    return _with_links(info, connections, via_device_id)
 
 
 def pod_device_info(
@@ -198,11 +213,7 @@ def pod_device_info(
         sw_version=pod.firmware_version,
         serial_number=pod.serial_number,
     )
-    if connections:
-        info["connections"] = connections
-    if via_device_id is not None:
-        info["via_device_id"] = via_device_id
-    return info
+    return _with_links(info, connections, via_device_id)
 
 
 def set_top_box_device_info(
@@ -220,11 +231,7 @@ def set_top_box_device_info(
         sw_version=stb.firmware_version,
         serial_number=stb.serial_number,
     )
-    if connections:
-        info["connections"] = connections
-    if via_device_id is not None:
-        info["via_device_id"] = via_device_id
-    return info
+    return _with_links(info, connections, via_device_id)
 
 
 def async_register_equipment_devices(
@@ -235,7 +242,7 @@ def async_register_equipment_devices(
     registry = dr.async_get(hass)
     account_device = registry.async_get_or_create(
         config_entry_id=entry_id,
-        **account_device_info(entry_id),
+        **device_fields(account_device_info(entry_id)),
     )
 
     router_device_ids: dict[str, str] = {}
@@ -243,11 +250,13 @@ def async_register_equipment_devices(
         combo_modem = find_combo_modem(equipment, router)
         device = registry.async_get_or_create(
             config_entry_id=entry_id,
-            **router_device_info(
-                entry_id,
-                router,
-                combo_modem,
-                via_device_id=account_device.id,
+            **device_fields(
+                router_device_info(
+                    entry_id,
+                    router,
+                    combo_modem,
+                    via_device_id=account_device.id,
+                )
             ),
         )
         router_device_ids[router.id] = device.id
@@ -257,10 +266,12 @@ def async_register_equipment_devices(
             continue
         registry.async_get_or_create(
             config_entry_id=entry_id,
-            **modem_device_info(
-                entry_id,
-                modem,
-                via_device_id=account_device.id,
+            **device_fields(
+                modem_device_info(
+                    entry_id,
+                    modem,
+                    via_device_id=account_device.id,
+                )
             ),
         )
 
@@ -271,11 +282,13 @@ def async_register_equipment_devices(
         ) or account_device.id
         registry.async_get_or_create(
             config_entry_id=entry_id,
-            **pod_device_info(
-                entry_id,
-                pod,
-                parent_router_id,
-                via_device_id=parent_device_id,
+            **device_fields(
+                pod_device_info(
+                    entry_id,
+                    pod,
+                    parent_router_id,
+                    via_device_id=parent_device_id,
+                )
             ),
         )
 
@@ -284,9 +297,11 @@ def async_register_equipment_devices(
             continue
         registry.async_get_or_create(
             config_entry_id=entry_id,
-            **set_top_box_device_info(
-                entry_id,
-                stb,
-                via_device_id=account_device.id,
+            **device_fields(
+                set_top_box_device_info(
+                    entry_id,
+                    stb,
+                    via_device_id=account_device.id,
+                )
             ),
         )
