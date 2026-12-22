@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.12.19"
+          version: "0.13.8"
           python-version: "3.14.7"
           enable-cache: true
       - run: uv sync --locked --no-default-groups --group dev --group "${LANE}"
