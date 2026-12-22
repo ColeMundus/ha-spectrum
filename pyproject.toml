@@ -14,21 +14,17 @@ dev = [
   "segno==1.6.6",
 ]
 minimum = [
-  "homeassistant==2026.10.0",
   "pytest-homeassistant-custom-component==0.13.371",
 ]
 latest = [
-  "homeassistant==2026.11.0",
-  "pytest-homeassistant==2026.11.0",
+  # The official harness requires exactly the matching Core release.
+  "pytest-homeassistant==2026.12.3",
 ]
 
 [tool.uv]
 package = false
 default-groups = ["dev", "minimum"]
 conflicts = [[{ group = "minimum" }, { group = "latest" }]]
-
-[tool.uv.sources]
-aiospectrum = { path = "../aiospectrum", editable = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
