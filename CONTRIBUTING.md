@@ -7,9 +7,9 @@ Thank you for contributing to **Spectrum for Home Assistant**.
 Use `uv` and Python 3.14.7. The lock pins two mutually exclusive Home Assistant compatibility lanes:
 
 - `minimum` (default): Core `2026.10.0` with `pytest-homeassistant-custom-component==0.13.371`
-- `latest`: Core `2026.11.0` with `pytest-homeassistant==2026.11.0`
+- `latest`: Core `2026.12.3` with `pytest-homeassistant==2026.12.3`
 
-For local development, `pyproject.toml` points `aiospectrum` to the sibling checkout `../aiospectrum` via `[tool.uv.sources]`. CI installs the published PyPI release with `uv sync --no-sources`.
+CI and local installs use the same locked PyPI release of `aiospectrum`. To test a sibling checkout, run `uv pip install --no-deps -e ../aiospectrum` after syncing and use `uv run --no-sync`. Run `uv sync --locked --reinstall-package aiospectrum` to restore the release.
 
 ```sh
 uv sync --locked
