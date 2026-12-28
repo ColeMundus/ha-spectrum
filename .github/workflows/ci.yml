@@ -44,6 +44,7 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync mypy
+      - run: python3 scripts/build_hacs.py
       - run: uv run --no-sync pytest --cov=custom_components/spectrum --cov-report=term-missing --cov-fail-under=95
 
   hassfest:
