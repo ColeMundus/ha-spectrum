@@ -52,7 +52,7 @@ uv sync --no-sources --no-default-groups --group dev --group minimum
 1. Ensure the matching `aiospectrum` version is published on PyPI before tagging `ha-spectrum`.
 2. Keep `pyproject.toml` and `custom_components/spectrum/manifest.json` versions identical.
 3. Verify `ci.yml` passes cleanly on the release commit across both `minimum` and `latest` lanes, including `ruff`, `mypy`, `pytest` (>= 95% coverage), `hassfest`, and `hacs/action` without ignored checks.
-4. Tag `vX.Y.Z` and publish a GitHub Release; `.github/workflows/release.yml` validates the tag and attaches a manual-install ZIP and SHA-256 checksum.
+4. Tag `vX.Y.Z` and publish a GitHub Release; `.github/workflows/release.yml` validates the tag and attaches `hacs.zip` alongside the versioned manual-install ZIP and its SHA-256 checksum. HACS extracts `hacs.zip` directly into `custom_components/spectrum/`.
 
 ## Package installation for compatibility tests
 

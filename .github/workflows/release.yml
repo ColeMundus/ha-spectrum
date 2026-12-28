@@ -15,6 +15,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build the HACS ZIP
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: python3 scripts/build_hacs.py --tag "$TAG_NAME"
       - name: Verify release version and build archive
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
@@ -58,4 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG_NAME" dist/* --clobber
+        run: |
+          assets=$(gh release view "$TAG_NAME" --json assets --jq '.assets[].name')
+          if ! grep -Fxq 'hacs.zip' <<< "$assets"; then
+            gh release upload "$TAG_NAME" dist/hacs.zip
+          fi
+          gh release upload "$TAG_NAME" dist/spectrum-*.zip* --clobber
