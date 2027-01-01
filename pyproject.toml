@@ -18,7 +18,7 @@ minimum = [
 ]
 latest = [
   # The official harness requires exactly the matching Core release.
-  "pytest-homeassistant==2026.12.3",
+  "pytest-homeassistant==2026.12.4",
 ]
 
 [tool.uv]
